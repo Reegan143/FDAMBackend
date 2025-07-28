@@ -76,7 +76,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          : '20.x'
+          node-version: '20.x'  # Fixed: Added missing node-version
           cache: 'npm'
           cache-dependency-path: 'server/authBackend/package-lock.json'
       - name: Install dependencies
@@ -106,7 +106,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          : '20.x'
+          node-version: '20.x'  # Fixed: Added missing node-version
           cache: 'npm'
           cache-dependency-path: 'server/userBackend/package-lock.json'
       - name: Install dependencies
@@ -136,7 +136,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          : '20.x'
+          node-version: '20.x'  # Fixed: Added missing node-version
           cache: 'npm'
           cache-dependency-path: 'server/utilsBackend/package-lock.json'
       - name: Install dependencies
@@ -166,7 +166,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          : '20.x'
+          node-version: '20.x'  # Fixed: Added missing node-version
           cache: 'npm'
           cache-dependency-path: 'server/vendorBackend/package-lock.json'
       - name: Install dependencies
