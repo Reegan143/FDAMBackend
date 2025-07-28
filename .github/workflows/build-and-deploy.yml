@@ -1,0 +1,188 @@
+name: Build and Deploy
+
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'server/**'
+
+jobs:
+  # Detect which services have changed
+  detect-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      admin: ${{ steps.changes.outputs.admin }}
+      auth: ${{ steps.changes.outputs.auth }}
+      user: ${{ steps.changes.outputs.user }}
+      utils: ${{ steps.changes.outputs.utils }}
+      vendor: ${{ steps.changes.outputs.vendor }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      
+      - uses: dorny/paths-filter@v2
+        id: changes
+        with:
+          filters: |
+            admin:
+              - 'server/adminBackend/**'
+            auth:
+              - 'server/authBackend/**'
+            user:
+              - 'server/userBackend/**'
+            utils:
+              - 'server/utilsBackend/**'
+            vendor:
+              - 'server/vendorBackend/**'
+
+  # Individual deployment jobs
+  deploy-admin:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.admin == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18.x'
+          cache: 'npm'
+          cache-dependency-path: 'server/adminBackend/package-lock.json'
+      - name: Install dependencies
+        run: |
+          cd server/adminBackend
+          npm ci
+      - name: Build application
+        run: |
+          cd server/adminBackend
+          npm run build --if-present
+      - name: Login to Azure
+        uses: azure/login@v1
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+      - name: Deploy to Azure App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: 'fdam-adminBackend'
+          package: 'server/adminBackend'
+
+  deploy-auth:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.auth == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18.x'
+          cache: 'npm'
+          cache-dependency-path: 'server/authBackend/package-lock.json'
+      - name: Install dependencies
+        run: |
+          cd server/authBackend
+          npm ci
+      - name: Build application
+        run: |
+          cd server/authBackend
+          npm run build --if-present
+      - name: Login to Azure
+        uses: azure/login@v1
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+      - name: Deploy to Azure App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: 'fdam-authBackend'
+          package: 'server/authBackend'
+
+  deploy-user:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.user == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18.x'
+          cache: 'npm'
+          cache-dependency-path: 'server/userBackend/package-lock.json'
+      - name: Install dependencies
+        run: |
+          cd server/userBackend
+          npm ci
+      - name: Build application
+        run: |
+          cd server/userBackend
+          npm run build --if-present
+      - name: Login to Azure
+        uses: azure/login@v1
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+      - name: Deploy to Azure App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: 'fdam-userBackend'
+          package: 'server/userBackend'
+
+  deploy-utils:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.utils == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18.x'
+          cache: 'npm'
+          cache-dependency-path: 'server/utilsBackend/package-lock.json'
+      - name: Install dependencies
+        run: |
+          cd server/utilsBackend
+          npm ci
+      - name: Build application
+        run: |
+          cd server/utilsBackend
+          npm run build --if-present
+      - name: Login to Azure
+        uses: azure/login@v1
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+      - name: Deploy to Azure App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: 'fdam-utilsBackend'
+          package: 'server/utilsBackend'
+
+  deploy-vendor:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.vendor == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18.x'
+          cache: 'npm'
+          cache-dependency-path: 'server/vendorBackend/package-lock.json'
+      - name: Install dependencies
+        run: |
+          cd server/vendorBackend
+          npm ci
+      - name: Build application
+        run: |
+          cd server/vendorBackend
+          npm run build --if-present
+      - name: Login to Azure
+        uses: azure/login@v1
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+      - name: Deploy to Azure App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: 'fdam-vendorBackend'
+          package: 'server/vendorBackend'
