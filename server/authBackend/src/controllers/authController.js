@@ -13,7 +13,9 @@ class authController {
 
     async loginUser(req, res) {
         try {
+            console.log("coming in logs")
             const { email, password } = req.body;
+            console.log("user:",email)
             const data = await authService.loginUser(email, password);
             res.status(200).json(data);
         } catch (error) {
