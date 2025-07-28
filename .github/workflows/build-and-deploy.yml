@@ -5,23 +5,36 @@ on:
     branches: [ master ]
     paths:
       - 'server/**'
+  workflow_dispatch:  # Added for manual triggering
+    inputs:
+      service:
+        description: 'Service to deploy (leave empty for all changed services)'
+        required: false
+        type: choice
+        options:
+        - all
+        - admin
+        - auth
+        - user
+        - utils
+        - vendor
 
 jobs:
   # Detect which services have changed
   detect-changes:
     runs-on: ubuntu-latest
     outputs:
-      admin: ${{ steps.changes.outputs.admin }}
-      auth: ${{ steps.changes.outputs.auth }}
-      user: ${{ steps.changes.outputs.user }}
-      utils: ${{ steps.changes.outputs.utils }}
-      vendor: ${{ steps.changes.outputs.vendor }}
+      admin: ${{ steps.changes.outputs.admin || (github.event.inputs.service == 'admin' || github.event.inputs.service == 'all') }}
+      auth: ${{ steps.changes.outputs.auth || (github.event.inputs.service == 'auth' || github.event.inputs.service == 'all') }}
+      user: ${{ steps.changes.outputs.user || (github.event.inputs.service == 'user' || github.event.inputs.service == 'all') }}
+      utils: ${{ steps.changes.outputs.utils || (github.event.inputs.service == 'utils' || github.event.inputs.service == 'all') }}
+      vendor: ${{ steps.changes.outputs.vendor || (github.event.inputs.service == 'vendor' || github.event.inputs.service == 'all') }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
       
-      - uses: dorny/paths-filter@v2
+      - uses: dorny/paths-filter@v3  # Updated to latest version
         id: changes
         with:
           filters: |
@@ -41,26 +54,43 @@ jobs:
     needs: detect-changes
     if: needs.detect-changes.outputs.admin == 'true'
     runs-on: ubuntu-latest
+    environment:
+      name: production
     steps:
       - uses: actions/checkout@v4
+      
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20.x'
+          node-version: '20'
           cache: 'npm'
           cache-dependency-path: 'server/adminBackend/package-lock.json'
+          
       - name: Install dependencies
         run: |
           cd server/adminBackend
-          npm ci
+          npm ci --production=false
+          
       - name: Build application
         run: |
           cd server/adminBackend
           npm run build --if-present
+          
+      - name: Create deployment package
+        run: |
+          cd server/adminBackend
+          # Remove dev dependencies and create clean package
+          npm ci --production
+          # Create package.json for deployment if needed
+          if [ ! -f "package.json" ]; then
+            echo '{"name": "admin-backend", "version": "1.0.0", "main": "index.js", "scripts": {"start": "node index.js"}}' > package.json
+          fi
+          
       - name: Login to Azure
-        uses: azure/login@v1
+        uses: azure/login@v2  # Updated version
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
+          
       - name: Deploy to Azure App Service
         uses: azure/webapps-deploy@v3
         with:
@@ -71,26 +101,41 @@ jobs:
     needs: detect-changes
     if: needs.detect-changes.outputs.auth == 'true'
     runs-on: ubuntu-latest
+    environment:
+      name: production
     steps:
       - uses: actions/checkout@v4
+      
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20.x'  # Fixed: Added missing node-version
+          node-version: '20'
           cache: 'npm'
           cache-dependency-path: 'server/authBackend/package-lock.json'
+          
       - name: Install dependencies
         run: |
           cd server/authBackend
-          npm ci
+          npm ci --production=false
+          
       - name: Build application
         run: |
           cd server/authBackend
           npm run build --if-present
+          
+      - name: Create deployment package
+        run: |
+          cd server/authBackend
+          npm ci --production
+          if [ ! -f "package.json" ]; then
+            echo '{"name": "auth-backend", "version": "1.0.0", "main": "index.js", "scripts": {"start": "node index.js"}}' > package.json
+          fi
+          
       - name: Login to Azure
-        uses: azure/login@v1
+        uses: azure/login@v2
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
+          
       - name: Deploy to Azure App Service
         uses: azure/webapps-deploy@v3
         with:
@@ -101,26 +146,41 @@ jobs:
     needs: detect-changes
     if: needs.detect-changes.outputs.user == 'true'
     runs-on: ubuntu-latest
+    environment:
+      name: production
     steps:
       - uses: actions/checkout@v4
+      
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20.x'  # Fixed: Added missing node-version
+          node-version: '20'
           cache: 'npm'
           cache-dependency-path: 'server/userBackend/package-lock.json'
+          
       - name: Install dependencies
         run: |
           cd server/userBackend
-          npm ci
+          npm ci --production=false
+          
       - name: Build application
         run: |
           cd server/userBackend
           npm run build --if-present
+          
+      - name: Create deployment package
+        run: |
+          cd server/userBackend
+          npm ci --production
+          if [ ! -f "package.json" ]; then
+            echo '{"name": "user-backend", "version": "1.0.0", "main": "index.js", "scripts": {"start": "node index.js"}}' > package.json
+          fi
+          
       - name: Login to Azure
-        uses: azure/login@v1
+        uses: azure/login@v2
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
+          
       - name: Deploy to Azure App Service
         uses: azure/webapps-deploy@v3
         with:
@@ -131,26 +191,41 @@ jobs:
     needs: detect-changes
     if: needs.detect-changes.outputs.utils == 'true'
     runs-on: ubuntu-latest
+    environment:
+      name: production
     steps:
       - uses: actions/checkout@v4
+      
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20.x'  # Fixed: Added missing node-version
+          node-version: '20'
           cache: 'npm'
           cache-dependency-path: 'server/utilsBackend/package-lock.json'
+          
       - name: Install dependencies
         run: |
           cd server/utilsBackend
-          npm ci
+          npm ci --production=false
+          
       - name: Build application
         run: |
           cd server/utilsBackend
           npm run build --if-present
+          
+      - name: Create deployment package
+        run: |
+          cd server/utilsBackend
+          npm ci --production
+          if [ ! -f "package.json" ]; then
+            echo '{"name": "utils-backend", "version": "1.0.0", "main": "index.js", "scripts": {"start": "node index.js"}}' > package.json
+          fi
+          
       - name: Login to Azure
-        uses: azure/login@v1
+        uses: azure/login@v2
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
+          
       - name: Deploy to Azure App Service
         uses: azure/webapps-deploy@v3
         with:
@@ -161,28 +236,60 @@ jobs:
     needs: detect-changes
     if: needs.detect-changes.outputs.vendor == 'true'
     runs-on: ubuntu-latest
+    environment:
+      name: production
     steps:
       - uses: actions/checkout@v4
+      
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20.x'  # Fixed: Added missing node-version
+          node-version: '20'
           cache: 'npm'
           cache-dependency-path: 'server/vendorBackend/package-lock.json'
+          
       - name: Install dependencies
         run: |
           cd server/vendorBackend
-          npm ci
+          npm ci --production=false
+          
       - name: Build application
         run: |
           cd server/vendorBackend
           npm run build --if-present
+          
+      - name: Create deployment package
+        run: |
+          cd server/vendorBackend
+          npm ci --production
+          if [ ! -f "package.json" ]; then
+            echo '{"name": "vendor-backend", "version": "1.0.0", "main": "index.js", "scripts": {"start": "node index.js"}}' > package.json
+          fi
+          
       - name: Login to Azure
-        uses: azure/login@v1
+        uses: azure/login@v2
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
+          
       - name: Deploy to Azure App Service
         uses: azure/webapps-deploy@v3
         with:
           app-name: 'fdam-vendorBackend'
           package: 'server/vendorBackend'
+
+  # Summary job to show deployment results
+  deployment-summary:
+    needs: [detect-changes, deploy-admin, deploy-auth, deploy-user, deploy-utils, deploy-vendor]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deployment Summary
+        run: |
+          echo "## Deployment Summary" >> $GITHUB_STEP_SUMMARY
+          echo "| Service | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|---------|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Admin | ${{ needs.deploy-admin.result || 'skipped' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Auth | ${{ needs.deploy-auth.result || 'skipped' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| User | ${{ needs.deploy-user.result || 'skipped' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Utils | ${{ needs.deploy-utils.result || 'skipped' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Vendor | ${{ needs.deploy-vendor.result || 'skipped' }} |" >> $GITHUB_STEP_SUMMARY
