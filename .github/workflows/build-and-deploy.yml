@@ -5,11 +5,11 @@ on:
     branches: [ master ]
     paths:
       - 'server/**'
-  workflow_dispatch:  # Added for manual triggering
+  workflow_dispatch:  # Manual trigger
     inputs:
       service:
-        description: 'Service to deploy (leave empty for all changed services)'
-        required: false
+        description: 'Select service to deploy'
+        required: true
         type: choice
         options:
         - all
@@ -20,22 +20,24 @@ on:
         - vendor
 
 jobs:
-  # Detect which services have changed
+  # Detect which services to deploy
   detect-changes:
     runs-on: ubuntu-latest
     outputs:
-      admin: ${{ steps.changes.outputs.admin || (github.event.inputs.service == 'admin' || github.event.inputs.service == 'all') }}
-      auth: ${{ steps.changes.outputs.auth || (github.event.inputs.service == 'auth' || github.event.inputs.service == 'all') }}
-      user: ${{ steps.changes.outputs.user || (github.event.inputs.service == 'user' || github.event.inputs.service == 'all') }}
-      utils: ${{ steps.changes.outputs.utils || (github.event.inputs.service == 'utils' || github.event.inputs.service == 'all') }}
-      vendor: ${{ steps.changes.outputs.vendor || (github.event.inputs.service == 'vendor' || github.event.inputs.service == 'all') }}
+      admin: ${{ steps.set-outputs.outputs.admin }}
+      auth: ${{ steps.set-outputs.outputs.auth }}
+      user: ${{ steps.set-outputs.outputs.user }}
+      utils: ${{ steps.set-outputs.outputs.utils }}
+      vendor: ${{ steps.set-outputs.outputs.vendor }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
       
-      - uses: dorny/paths-filter@v3  # Updated to latest version
+      # Only run path detection on push events
+      - uses: dorny/paths-filter@v3
         id: changes
+        if: github.event_name == 'push'
         with:
           filters: |
             admin:
@@ -48,8 +50,62 @@ jobs:
               - 'server/utilsBackend/**'
             vendor:
               - 'server/vendorBackend/**'
+      
+      # Set deployment flags based on trigger type and selection
+      - name: Set deployment outputs
+        id: set-outputs
+        run: |
+          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
+            # Manual trigger - deploy based on selection
+            SERVICE="${{ github.event.inputs.service }}"
+            
+            if [ "$SERVICE" == "all" ]; then
+              echo "admin=true" >> $GITHUB_OUTPUT
+              echo "auth=true" >> $GITHUB_OUTPUT
+              echo "user=true" >> $GITHUB_OUTPUT
+              echo "utils=true" >> $GITHUB_OUTPUT
+              echo "vendor=true" >> $GITHUB_OUTPUT
+            elif [ "$SERVICE" == "admin" ]; then
+              echo "admin=true" >> $GITHUB_OUTPUT
+              echo "auth=false" >> $GITHUB_OUTPUT
+              echo "user=false" >> $GITHUB_OUTPUT
+              echo "utils=false" >> $GITHUB_OUTPUT
+              echo "vendor=false" >> $GITHUB_OUTPUT
+            elif [ "$SERVICE" == "auth" ]; then
+              echo "admin=false" >> $GITHUB_OUTPUT
+              echo "auth=true" >> $GITHUB_OUTPUT
+              echo "user=false" >> $GITHUB_OUTPUT
+              echo "utils=false" >> $GITHUB_OUTPUT
+              echo "vendor=false" >> $GITHUB_OUTPUT
+            elif [ "$SERVICE" == "user" ]; then
+              echo "admin=false" >> $GITHUB_OUTPUT
+              echo "auth=false" >> $GITHUB_OUTPUT
+              echo "user=true" >> $GITHUB_OUTPUT
+              echo "utils=false" >> $GITHUB_OUTPUT
+              echo "vendor=false" >> $GITHUB_OUTPUT
+            elif [ "$SERVICE" == "utils" ]; then
+              echo "admin=false" >> $GITHUB_OUTPUT
+              echo "auth=false" >> $GITHUB_OUTPUT
+              echo "user=false" >> $GITHUB_OUTPUT
+              echo "utils=true" >> $GITHUB_OUTPUT
+              echo "vendor=false" >> $GITHUB_OUTPUT
+            elif [ "$SERVICE" == "vendor" ]; then
+              echo "admin=false" >> $GITHUB_OUTPUT
+              echo "auth=false" >> $GITHUB_OUTPUT
+              echo "user=false" >> $GITHUB_OUTPUT
+              echo "utils=false" >> $GITHUB_OUTPUT
+              echo "vendor=true" >> $GITHUB_OUTPUT
+            fi
+          else
+            # Push trigger - deploy only changed services
+            echo "admin=${{ steps.changes.outputs.admin }}" >> $GITHUB_OUTPUT
+            echo "auth=${{ steps.changes.outputs.auth }}" >> $GITHUB_OUTPUT
+            echo "user=${{ steps.changes.outputs.user }}" >> $GITHUB_OUTPUT
+            echo "utils=${{ steps.changes.outputs.utils }}" >> $GITHUB_OUTPUT
+            echo "vendor=${{ steps.changes.outputs.vendor }}" >> $GITHUB_OUTPUT
+          fi
 
-  # Individual deployment jobs
+  # Deploy Admin Backend
   deploy-admin:
     needs: detect-changes
     if: needs.detect-changes.outputs.admin == 'true'
@@ -69,25 +125,15 @@ jobs:
       - name: Install dependencies
         run: |
           cd server/adminBackend
-          npm ci --production=false
+          npm ci
           
       - name: Build application
         run: |
           cd server/adminBackend
           npm run build --if-present
           
-      - name: Create deployment package
-        run: |
-          cd server/adminBackend
-          # Remove dev dependencies and create clean package
-          npm ci --production
-          # Create package.json for deployment if needed
-          if [ ! -f "package.json" ]; then
-            echo '{"name": "admin-backend", "version": "1.0.0", "main": "index.js", "scripts": {"start": "node index.js"}}' > package.json
-          fi
-          
       - name: Login to Azure
-        uses: azure/login@v2  # Updated version
+        uses: azure/login@v2
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
           
@@ -97,6 +143,7 @@ jobs:
           app-name: 'fdam-adminBackend'
           package: 'server/adminBackend'
 
+  # Deploy Auth Backend
   deploy-auth:
     needs: detect-changes
     if: needs.detect-changes.outputs.auth == 'true'
@@ -116,20 +163,12 @@ jobs:
       - name: Install dependencies
         run: |
           cd server/authBackend
-          npm ci --production=false
+          npm ci
           
       - name: Build application
         run: |
           cd server/authBackend
           npm run build --if-present
-          
-      - name: Create deployment package
-        run: |
-          cd server/authBackend
-          npm ci --production
-          if [ ! -f "package.json" ]; then
-            echo '{"name": "auth-backend", "version": "1.0.0", "main": "index.js", "scripts": {"start": "node index.js"}}' > package.json
-          fi
           
       - name: Login to Azure
         uses: azure/login@v2
@@ -142,6 +181,7 @@ jobs:
           app-name: 'fdam-authBackend'
           package: 'server/authBackend'
 
+  # Deploy User Backend
   deploy-user:
     needs: detect-changes
     if: needs.detect-changes.outputs.user == 'true'
@@ -161,20 +201,12 @@ jobs:
       - name: Install dependencies
         run: |
           cd server/userBackend
-          npm ci --production=false
+          npm ci
           
       - name: Build application
         run: |
           cd server/userBackend
           npm run build --if-present
-          
-      - name: Create deployment package
-        run: |
-          cd server/userBackend
-          npm ci --production
-          if [ ! -f "package.json" ]; then
-            echo '{"name": "user-backend", "version": "1.0.0", "main": "index.js", "scripts": {"start": "node index.js"}}' > package.json
-          fi
           
       - name: Login to Azure
         uses: azure/login@v2
@@ -187,6 +219,7 @@ jobs:
           app-name: 'fdam-userBackend'
           package: 'server/userBackend'
 
+  # Deploy Utils Backend
   deploy-utils:
     needs: detect-changes
     if: needs.detect-changes.outputs.utils == 'true'
@@ -206,20 +239,12 @@ jobs:
       - name: Install dependencies
         run: |
           cd server/utilsBackend
-          npm ci --production=false
+          npm ci
           
       - name: Build application
         run: |
           cd server/utilsBackend
           npm run build --if-present
-          
-      - name: Create deployment package
-        run: |
-          cd server/utilsBackend
-          npm ci --production
-          if [ ! -f "package.json" ]; then
-            echo '{"name": "utils-backend", "version": "1.0.0", "main": "index.js", "scripts": {"start": "node index.js"}}' > package.json
-          fi
           
       - name: Login to Azure
         uses: azure/login@v2
@@ -232,6 +257,7 @@ jobs:
           app-name: 'fdam-utilsBackend'
           package: 'server/utilsBackend'
 
+  # Deploy Vendor Backend
   deploy-vendor:
     needs: detect-changes
     if: needs.detect-changes.outputs.vendor == 'true'
@@ -251,20 +277,12 @@ jobs:
       - name: Install dependencies
         run: |
           cd server/vendorBackend
-          npm ci --production=false
+          npm ci
           
       - name: Build application
         run: |
           cd server/vendorBackend
           npm run build --if-present
-          
-      - name: Create deployment package
-        run: |
-          cd server/vendorBackend
-          npm ci --production
-          if [ ! -f "package.json" ]; then
-            echo '{"name": "vendor-backend", "version": "1.0.0", "main": "index.js", "scripts": {"start": "node index.js"}}' > package.json
-          fi
           
       - name: Login to Azure
         uses: azure/login@v2
@@ -277,7 +295,7 @@ jobs:
           app-name: 'fdam-vendorBackend'
           package: 'server/vendorBackend'
 
-  # Summary job to show deployment results
+  # Deployment Summary
   deployment-summary:
     needs: [detect-changes, deploy-admin, deploy-auth, deploy-user, deploy-utils, deploy-vendor]
     if: always()
@@ -285,11 +303,17 @@ jobs:
     steps:
       - name: Deployment Summary
         run: |
-          echo "## Deployment Summary" >> $GITHUB_STEP_SUMMARY
-          echo "| Service | Status |" >> $GITHUB_STEP_SUMMARY
-          echo "|---------|--------|" >> $GITHUB_STEP_SUMMARY
-          echo "| Admin | ${{ needs.deploy-admin.result || 'skipped' }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| Auth | ${{ needs.deploy-auth.result || 'skipped' }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| User | ${{ needs.deploy-user.result || 'skipped' }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| Utils | ${{ needs.deploy-utils.result || 'skipped' }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| Vendor | ${{ needs.deploy-vendor.result || 'skipped' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "## 🚀 Deployment Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Trigger:** ${{ github.event_name }}" >> $GITHUB_STEP_SUMMARY
+          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
+            echo "**Selected Service:** ${{ github.event.inputs.service }}" >> $GITHUB_STEP_SUMMARY
+          fi
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Service | Status | Result |" >> $GITHUB_STEP_SUMMARY
+          echo "|---------|--------|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Admin | ${{ needs.detect-changes.outputs.admin == 'true' && '✅ Deployed' || '⏭️ Skipped' }} | ${{ needs.deploy-admin.result || 'skipped' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Auth | ${{ needs.detect-changes.outputs.auth == 'true' && '✅ Deployed' || '⏭️ Skipped' }} | ${{ needs.deploy-auth.result || 'skipped' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| User | ${{ needs.detect-changes.outputs.user == 'true' && '✅ Deployed' || '⏭️ Skipped' }} | ${{ needs.deploy-user.result || 'skipped' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Utils | ${{ needs.detect-changes.outputs.utils == 'true' && '✅ Deployed' || '⏭️ Skipped' }} | ${{ needs.deploy-utils.result || 'skipped' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Vendor | ${{ needs.detect-changes.outputs.vendor == 'true' && '✅ Deployed' || '⏭️ Skipped' }} | ${{ needs.deploy-vendor.result || 'skipped' }} |" >> $GITHUB_STEP_SUMMARY
