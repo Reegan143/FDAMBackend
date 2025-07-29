@@ -4,6 +4,7 @@
   "main": "server.js",
   "scripts": {
     "start": "nodemon server.js",
+    "build":"node server.js",
     "test": "mocha --timeout 10000 --exit",
     "coverage": "nyc --reporter=text npm test"
   },
