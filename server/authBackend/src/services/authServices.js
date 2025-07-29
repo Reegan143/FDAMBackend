@@ -36,7 +36,7 @@ class authService {
 
         const token = jwt.sign({ userId: user._id, role: user.role, email: user.email, 
                         adminId : user.adminId }, process.env.JWT_SECRET, { expiresIn: '8h' });
-                        
+         console.log("logged in user",user)               
         return { token, user, message : "success" };
     }
 
