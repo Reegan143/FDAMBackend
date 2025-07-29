@@ -22,5 +22,5 @@ app.use('/api/transactions', transactionRoutes);
 app.use('/api/users', userProfileRoutes);
 
 
-const PORT = process.env.UTILSPORT || 8003;
+const PORT = process.env.PORT || 8003;
 app.listen(PORT, () => console.log(`Utils Server running on port ${PORT}`));

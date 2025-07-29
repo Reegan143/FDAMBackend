@@ -13,5 +13,5 @@ connectDB();
 
 app.use('/api/vendor', vendorRoutes)
 
-const PORT = process.env.VENDORPORT || 8002;
+const PORT = process.env.PORT || 8002;
 app.listen(PORT, () => console.log(`Vendor Server running on port ${PORT}`));
