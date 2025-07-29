@@ -14,5 +14,5 @@ app.use('/api/auth',authRoutes)
 connectDB();
 
 
-const PORT = process.env.AUTH_PORT || 8004;
+const PORT = process.env.PORT || 8004;
 app.listen(PORT, () => console.log(`auth Server running on port ${PORT}`));
