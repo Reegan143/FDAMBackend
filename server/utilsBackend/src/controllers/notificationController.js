@@ -4,7 +4,6 @@ class NotificationController {
     async getNotifications(req, res) {
         try {
             const notifications = await NotificationService.getUserNotifications(req.user.email);
-            if (!notifications.length) return res.status(404).json({ message: "No notifications found" });
 
             res.status(200).json(notifications);
         } catch (error) {
