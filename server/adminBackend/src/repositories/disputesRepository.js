@@ -4,19 +4,26 @@ const DisputesModel = require('../models/disputeModel');
 class DisputesRepository {
 
     async getAllDisputes() {
-        return await DisputesModel.find().sort({ createdAt: -1 });
+        const query = DisputesModel.find().sort({ createdAt: -1 });
+        console.log('[DB QUERY] DisputesModel.find', query.getQuery(), 'sort: { createdAt: -1 }');
+        return await query;
     }
 
     async getDisputeById(id) {
-        return await DisputesModel.findById(id);
+        const query = DisputesModel.findById(id);
+        console.log('[DB QUERY] DisputesModel.findById', id);
+        return await query;
     }
     
     async updateById(disputeId, status, remarks, adminId){
-        return await DisputesModel.findByIdAndUpdate(
+        const updateData = { status, adminRemarks: remarks, resolvedBy: adminId, resolvedAt: new Date() };
+        const query = DisputesModel.findByIdAndUpdate(
             disputeId,
-            { status, adminRemarks: remarks, resolvedBy: adminId, resolvedAt: new Date() },
+            updateData,
             { new: true }
-        )
+        );
+        console.log('[DB QUERY] DisputesModel.findByIdAndUpdate', disputeId, updateData);
+        return await query;
     }
 
 }
