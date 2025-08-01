@@ -3,35 +3,50 @@ const UserModel = require('../models/userModel');
 
 class TransactionRepository {
     async createTransaction(transactionData) {
+        console.log('[DB QUERY] TransactionModel.create', transactionData);
         return await TransactionModel.create(transactionData);
     }
 
     async findUserByAccNo(accNo) {
-        return await UserModel.findOne({ accNo: accNo });
+        const query = UserModel.findOne({ accNo: accNo });
+        console.log('[DB QUERY] UserModel.findOne', query.getQuery());
+        return await query;
     }
 
     async findTransactionById(transactionId) {
-        return await TransactionModel.findOne({ transactionId });
+        const query = TransactionModel.findOne({ transactionId });
+        console.log('[DB QUERY] TransactionModel.findOne', query.getQuery());
+        return await query;
     }
 
     async findFailedTransactionById(transactionId) {
-        return await TransactionModel.findOne({ transactionId, status: 'failed' });
+        const query = TransactionModel.findOne({ transactionId, status: 'failed' });
+        console.log('[DB QUERY] TransactionModel.findOne', query.getQuery());
+        return await query;
     }
 
     async updateTransactionStatus(transactionId, status) {
-        return await TransactionModel.findOneAndUpdate({ transactionId }, { status }, { new: true });
+        const query = TransactionModel.findOneAndUpdate({ transactionId }, { status }, { new: true });
+        console.log('[DB QUERY] TransactionModel.findOneAndUpdate', query.getQuery(), { status });
+        return await query;
     }
 
     async getUserByEmail(email) {
-        return await UserModel.findOne({ email });
+        const query = UserModel.findOne({ email });
+        console.log('[DB QUERY] UserModel.findOne', query.getQuery());
+        return await query;
     }
 
     async updateUserTransactions(email, transactions) {
-        return await UserModel.findOneAndUpdate({ email }, { transactions }, { new: true });
+        const query = UserModel.findOneAndUpdate({ email }, { transactions }, { new: true });
+        console.log('[DB QUERY] UserModel.findOneAndUpdate', query.getQuery(), { transactions });
+        return await query;
     }
 
     async deleteUserTransactions(email) {
-        return await UserModel.findOneAndUpdate({ email }, { transactions: [] }, { new: true });
+        const query = UserModel.findOneAndUpdate({ email }, { transactions: [] }, { new: true });
+        console.log('[DB QUERY] UserModel.findOneAndUpdate', query.getQuery(), { transactions: [] });
+        return await query;
     }
 }
 

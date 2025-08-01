@@ -27,16 +27,16 @@ class authService {
     async loginUser(email, password) {
         const user = await AuthRepository.findUserByEmail(email);
         if (!user) {    
-            throw new Error("Invalid Email, please try again");
+            throw new Error("Invalid Email, Please try again");
         
         }
         if (!(await bcrypt.compare(password, user.password))){
-            throw new Error("Invalid Password, please try again");
+            throw new Error("Invalid Password, Please try again");
         }
 
         const token = jwt.sign({ userId: user._id, role: user.role, email: user.email, 
                         adminId : user.adminId }, process.env.JWT_SECRET, { expiresIn: '8h' });
-         console.log("logged in user",user)               
+        console.log("User logged in successfully", user.email);           
         return { token, user, message : "success" };
     }
 

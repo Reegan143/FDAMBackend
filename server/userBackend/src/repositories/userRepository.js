@@ -2,60 +2,91 @@ const UserModel = require('../models/userModel');
 
 class UserRepository {
     async createUser(userData) {
+        // Mongoose does not expose a query object for create, so log the data
+        console.log('[DB QUERY] UserModel.create', userData);
         return await UserModel.create(userData);
     }
 
     async findVendor(vendorName) {
-        return await UserModel.findOne({ vendorName: vendorName})
+        const query = UserModel.findOne({ vendorName: vendorName });
+        console.log('[DB QUERY] UserModel.findOne', query.getQuery());
+        return await query;
     }
 
     async findUserByEmail(email) {
-        return await UserModel.findOne({ email });
+        const query = UserModel.findOne({ email });
+        console.log('[DB QUERY] UserModel.findOne', query.getQuery());
+        return await query;
     }
 
     async findUserByAccNo(accNo) {
-        return await UserModel.findOne({ accNo });
+        const query = UserModel.findOne({ accNo });
+        console.log('[DB QUERY] UserModel.findOne', query.getQuery());
+        return await query;
     }
 
     async findAllVendors() {
-        return await UserModel.find({role : "vendor"});
+        const query = UserModel.find({role : "vendor"});
+        console.log('[DB QUERY] UserModel.find', query.getQuery());
+        return await query;
     }
 
     async findUserByCuid(cuid) {
-        return await UserModel.findOne({ cuid });
+        const query = UserModel.findOne({ cuid });
+        console.log('[DB QUERY] UserModel.findOne', query.getQuery());
+        return await query;
     }
 
     async findUserById(userId) {
-        return await UserModel.findById(userId);
+        const query = UserModel.findById(userId);
+        // findById does not have getQuery, so log the id
+        console.log('[DB QUERY] UserModel.findById', userId);
+        return await query;
     }
 
     async findUserByDebitCard(debitCardNumber) {
-        return await UserModel.findOne({ debitCardNumber });
+        const query = UserModel.findOne({ debitCardNumber });
+        console.log('[DB QUERY] UserModel.findOne', query.getQuery());
+        return await query;
     }
 
     async updateUserById(userId, updateData) {
-        return await UserModel.findByIdAndUpdate(userId, updateData, { new: true });
+        const query = UserModel.findByIdAndUpdate(userId, updateData, { new: true });
+        // findByIdAndUpdate does not have getQuery, so log the id and updateData
+        console.log('[DB QUERY] UserModel.findByIdAndUpdate', userId, updateData);
+        return await query;
     }
 
     async deleteUserById(userId) {
-        return await UserModel.findByIdAndDelete(userId);
+        const query = UserModel.findByIdAndDelete(userId);
+        // findByIdAndDelete does not have getQuery, so log the id
+        console.log('[DB QUERY] UserModel.findByIdAndDelete', userId);
+        return await query;
     }
 
     async getAllUsers() {
-        return await UserModel.find();
+        const query = UserModel.find();
+        console.log('[DB QUERY] UserModel.find', query.getQuery());
+        return await query;
     }
 
     async storeOTP(email, otp) {
-        return await UserModel.findOneAndUpdate({ email }, { otp }, { new: true });
+        const query = UserModel.findOneAndUpdate({ email }, { otp }, { new: true });
+        console.log('[DB QUERY] UserModel.findOneAndUpdate', query.getQuery(), { otp });
+        return await query;
     }
 
     async verifyOTP(email, otp) {
-        const user = await UserModel.findOne({ email, otp });
+        const query = UserModel.findOne({ email, otp });
+        console.log('[DB QUERY] UserModel.findOne', query.getQuery());
+        const user = await query;
         return user ? true : false;
     }
 
     async findOneAndUpdate(email,apiKey){
-        return await UserModel.findOneAndUpdate({ email }, { apiKey }, { new: true })
+        const query = UserModel.findOneAndUpdate({ email }, { apiKey }, { new: true });
+        console.log('[DB QUERY] UserModel.findOneAndUpdate', query.getQuery(), { apiKey });
+        return await query;
     }
 }
 
